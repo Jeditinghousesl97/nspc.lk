@@ -144,15 +144,28 @@ const form = document.querySelector('#contactForm');
 form?.addEventListener('submit', (event) => {
   event.preventDefault();
 
-  const name = form.querySelector('[name=name]').value.trim();
-  const email = form.querySelector('[name=email]').value.trim();
-  const message = form.querySelector('[name=message]').value.trim();
+  const name = form.querySelector('[name=name]')?.value.trim() || '';
+  const email = form.querySelector('[name=email]')?.value.trim() || '';
+  const phone = form.querySelector('[name=phone]')?.value.trim() || '';
+  const subject = form.querySelector('[name=subject]')?.value.trim() || '';
+  const message = form.querySelector('[name=message]')?.value.trim() || '';
 
   if (!name || !email || !message) {
     alert('Please fill all required fields.');
     return;
   }
 
-  alert('Thank you. Your inquiry is ready to submit. Please connect this form to your hosting mail script.');
+  const lines = [
+    '*New Website Inquiry - NS Perera Company*',
+    `Name: ${name}`,
+    `Email: ${email}`,
+  ];
+
+  if (phone) lines.push(`Phone: ${phone}`);
+  if (subject) lines.push(`Subject: ${subject}`);
+  lines.push(`Message: ${message}`);
+
+  const whatsappUrl = `https://wa.me/94710862682?text=${encodeURIComponent(lines.join('\n'))}`;
+  window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   form.reset();
 });
