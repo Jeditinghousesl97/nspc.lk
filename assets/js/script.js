@@ -169,3 +169,120 @@ form?.addEventListener('submit', (event) => {
   window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   form.reset();
 });
+
+(() => {
+  const now = new Date();
+  const isDecember = now.getMonth() === 11 && now.getDate() >= 1 && now.getDate() <= 31;
+  const forcePreview = new URLSearchParams(window.location.search).get('snow') === '1';
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if ((!isDecember && !forcePreview) || prefersReducedMotion) {
+    return;
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.id = 'seasonal-snow-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  Object.assign(canvas.style, {
+    position: 'fixed',
+    inset: '0',
+    width: '100%',
+    height: '100%',
+    pointerEvents: 'none',
+    zIndex: '9999',
+  });
+  document.body.appendChild(canvas);
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  let width = 0;
+  let height = 0;
+  let flakes = [];
+  let animationId = null;
+
+  const createFlake = (randomY = false) => {
+    const radius = 1.6 + Math.random() * 2.8;
+    return {
+      x: Math.random() * width,
+      y: randomY ? Math.random() * height : -10 - Math.random() * 40,
+      radius,
+      speedY: 0.55 + Math.random() * 1.15,
+      speedX: (Math.random() - 0.5) * 0.45,
+      swayAmp: 0.25 + Math.random() * 0.55,
+      swayPhase: Math.random() * Math.PI * 2,
+      opacity: 0.45 + Math.random() * 0.45,
+      tint: Math.random() > 0.35 ? '255, 255, 255' : '168, 224, 248',
+    };
+  };
+
+  const setupCanvas = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const targetCount = Math.min(75, Math.max(28, Math.floor(width / 20)));
+    if (flakes.length === 0) {
+      flakes = Array.from({ length: targetCount }, () => createFlake(true));
+    } else if (flakes.length < targetCount) {
+      while (flakes.length < targetCount) flakes.push(createFlake(true));
+    } else if (flakes.length > targetCount) {
+      flakes.length = targetCount;
+    }
+  };
+
+  const render = () => {
+    ctx.clearRect(0, 0, width, height);
+
+    for (let i = 0; i < flakes.length; i += 1) {
+      const flake = flakes[i];
+      flake.swayPhase += 0.015;
+      flake.x += flake.speedX + Math.sin(flake.swayPhase) * flake.swayAmp;
+      flake.y += flake.speedY;
+
+      if (flake.y > height + 12) {
+        flakes[i] = createFlake(false);
+        continue;
+      }
+      if (flake.x > width + 10) flake.x = -10;
+      if (flake.x < -10) flake.x = width + 10;
+
+      ctx.beginPath();
+      ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${flake.tint}, ${flake.opacity})`;
+      ctx.shadowColor = 'rgba(11, 44, 135, 0.28)';
+      ctx.shadowBlur = 4;
+      ctx.fill();
+    }
+
+    animationId = window.requestAnimationFrame(render);
+  };
+
+  const start = () => {
+    if (animationId === null) {
+      animationId = window.requestAnimationFrame(render);
+    }
+  };
+
+  const stop = () => {
+    if (animationId !== null) {
+      window.cancelAnimationFrame(animationId);
+      animationId = null;
+    }
+  };
+
+  window.addEventListener('resize', setupCanvas);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stop();
+    } else {
+      start();
+    }
+  });
+
+  setupCanvas();
+  start();
+})();
